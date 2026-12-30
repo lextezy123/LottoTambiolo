@@ -1,5 +1,6 @@
 package com.lextezy.tambiolo
 
+import com.lextezy.tambiolo.data.BuildStyle
 import com.lextezy.tambiolo.data.Combo
 import com.lextezy.tambiolo.data.DIGIT_GAMES
 import com.lextezy.tambiolo.data.DigitDraw
@@ -9,7 +10,12 @@ import com.lextezy.tambiolo.data.ResultsFile
 import com.lextezy.tambiolo.data.StatsPeriod
 import com.lextezy.tambiolo.data.alertText
 import com.lextezy.tambiolo.data.bestPastMatch
+import com.lextezy.tambiolo.data.buildCombos
+import com.lextezy.tambiolo.data.checkJackpots
 import com.lextezy.tambiolo.data.combinations
+import com.lextezy.tambiolo.data.jackpotText
+import com.lextezy.tambiolo.data.partners
+import com.lextezy.tambiolo.data.timesTogether
 import com.lextezy.tambiolo.data.digitGameFor
 import com.lextezy.tambiolo.data.findNewResults
 import com.lextezy.tambiolo.data.formatDigits
@@ -198,6 +204,71 @@ class LogicTest {
         val both = alertText(findNewResults(lotto, digits, emptySet(), setOf("6/55", "3D"), today), emptyList(), TlStrings)
         assertEquals("Lumabas na ang resulta ng lotto", both.title)
         assertEquals(listOf("Grand Lotto 6/55: 04 28 30 31 41 44", "Swertres 9 PM: 2 7 5"), both.lines)
+    }
+
+    // ---- jackpot alerts ----
+
+    @Test
+    fun jackpotIsAnnouncedOnceUntilItDropsAgain() {
+        val today = LocalDate.of(2026, 12, 30)
+        fun d(game: String, date: String, jackpot: Double?) = Draw(game, date, listOf(1, 2, 3, 4, 5, 6), jackpot)
+        val high = listOf(d("6/58", "2026-12-29", 120e6), d("6/58", "2026-12-27", 90e6), d("6/42", "2026-12-29", 10e6))
+        val limits = mapOf(58 to 100, 42 to 20)
+
+        val first = checkJackpots(high, limits, emptySet(), today)
+        assertEquals(listOf("6/58"), first.announce.map { it.game })
+        assertEquals(setOf(58), first.above)
+        assertTrue(checkJackpots(high, limits, first.above, today).announce.isEmpty())
+
+        // Someone won: forgotten, so the next climb is announced again.
+        val won = high + d("6/58", "2026-12-30", 50e6)
+        assertTrue(checkJackpots(won, limits, first.above, today).above.isEmpty())
+
+        // Typing mistakes in the source are ignored, and the draw before them counts.
+        val typo = high + d("6/42", "2026-12-30", 1_637_430_080.0) + d("6/58", "2026-12-30", 4000.0)
+        assertEquals(setOf(58), checkJackpots(typo, limits, first.above, today).above)
+        assertTrue(checkJackpots(typo, limits, first.above, today).announce.isEmpty())
+
+        // Old results (phone was offline for weeks) are not news.
+        assertTrue(checkJackpots(high, limits, emptySet(), today.plusDays(20)).announce.isEmpty())
+        assertEquals("Ultra Lotto 6/58 jackpot reached ₱120.0M", jackpotText(first.announce, EnStrings).title)
+    }
+
+    // ---- build around my numbers ----
+
+    @Test
+    fun builtCombosAlwaysKeepMyNumbers() {
+        val today = LocalDate.of(2026, 12, 30)
+        val rnd = java.util.Random(7)
+        val draws = List(40) { i ->
+            val pool = (1..58).toMutableList()
+            Draw("6/58", today.minusDays(i.toLong()).toString(), List(6) { pool.removeAt(rnd.nextInt(pool.size)) })
+        }
+        for (style in BuildStyle.entries) for (mine in listOf(setOf(23), setOf(3, 23), setOf(1, 2, 3, 4, 58))) {
+            val combos = buildCombos(draws, 58, mine, style, rnd, today = today)
+            assertEquals("$style $mine", 3, combos.distinct().size)
+            combos.forEach { combo ->
+                assertEquals(6, combo.toSet().size)
+                assertTrue(combo.containsAll(mine) && combo.all { it in 1..58 } && combo == combo.sorted())
+            }
+        }
+        // No history yet: still works.
+        assertEquals(3, buildCombos(emptyList(), 42, setOf(3, 23), BuildStyle.TOGETHER, rnd, today = today).size)
+        assertTrue(buildCombos(draws, 58, emptySet(), BuildStyle.RANDOM, rnd, today = today).isEmpty())
+    }
+
+    @Test
+    fun partnersComeFromDrawsWithMyNumbers() {
+        val draws = listOf(
+            draw("6/58", "2026-12-29", 3, 23, 40, 41, 42, 43),
+            draw("6/58", "2026-12-27", 3, 40, 50, 51, 52, 53),
+            draw("6/58", "2026-12-25", 7, 8, 9, 10, 11, 12),
+            draw("6/55", "2026-12-28", 3, 23, 1, 2, 4, 5),
+        )
+        assertEquals(40, partners(draws, 58, setOf(3, 23)).first())
+        assertFalse(7 in partners(draws, 58, setOf(3, 23)))
+        assertEquals(1, timesTogether(draws, 58, setOf(3, 23)).times)
+        assertEquals(3, timesTogether(draws, 58, setOf(3, 23)).draws)
     }
 
     // ---- drum physics ----

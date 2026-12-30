@@ -64,6 +64,9 @@ import com.lextezy.tambiolo.data.Combo
 import com.lextezy.tambiolo.data.Language
 import com.lextezy.tambiolo.data.ThemeMode
 import com.lextezy.tambiolo.ui.alerts.AlertsSettings
+import com.lextezy.tambiolo.ui.alerts.JackpotSettings
+import com.lextezy.tambiolo.ui.builder.BuilderSheet
+import com.lextezy.tambiolo.ui.builder.BuilderStart
 import com.lextezy.tambiolo.ui.alerts.rememberEnableAlerts
 import com.lextezy.tambiolo.ui.components.BannerAd
 import com.lextezy.tambiolo.ui.components.DrumIcon
@@ -120,6 +123,7 @@ private fun MainTabs(app: TambioloApplication) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var pending by remember { mutableStateOf<Combo?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    var builder by remember { mutableStateOf<BuilderStart?>(null) }
     val context = LocalContext.current
     val plusPrice by app.billing.price.collectAsState()
     val getPlus: () -> Unit = {
@@ -189,6 +193,7 @@ private fun MainTabs(app: TambioloApplication) {
                 Tab.SIMULATOR -> SimulatorScreen(
                     pending = pending,
                     onPendingUsed = { pending = null },
+                    onBuild = { max, numbers -> builder = BuilderStart(max, numbers) },
                     showTip = !simTipSeen,
                     onTipSeen = { scope.launch { app.prefs.setSimTipSeen() } },
                     onDrawFinished = {
@@ -206,12 +211,24 @@ private fun MainTabs(app: TambioloApplication) {
                     onSave = { combo -> scope.launch { app.prefs.saveCombo(combo) } },
                     onDelete = { id -> scope.launch { app.prefs.deleteCombo(id) } },
                     onSimulate = { combo -> pending = combo; tab = Tab.SIMULATOR.ordinal },
+                    onBuild = { builder = BuilderStart(58, emptyList()) },
                 )
             }
             }
         }
     }
 
+    builder?.let { start ->
+        BuilderSheet(
+            start = start,
+            draws = results.draws,
+            hasPlus = hasPlus,
+            onGetPlus = getPlus,
+            onSave = { combo -> scope.launch { app.prefs.saveCombo(combo) } },
+            onSimulate = { combo -> builder = null; pending = combo; tab = Tab.SIMULATOR.ordinal },
+            onDismiss = { builder = null },
+        )
+    }
     if (showSettings) SettingsSheet(app, adsRemoved, onDismiss = { showSettings = false })
 }
 
@@ -252,6 +269,8 @@ private fun SettingsSheet(app: TambioloApplication, adsRemoved: Boolean, onDismi
             Text(s.settings, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = c.ink)
 
             AlertsSettings(app)
+            HorizontalDivider(color = c.line)
+            JackpotSettings(app)
             HorizontalDivider(color = c.line)
 
             Text(s.language, fontWeight = FontWeight.Bold, color = c.ink)

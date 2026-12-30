@@ -157,6 +157,32 @@ abstract class Strings {
     abstract val coldSub: String
     abstract val hotLocked: String
     abstract fun bestPast(matched: Int, date: String): String
+
+    // Jackpot alerts
+    abstract val jackpotSetting: String
+    abstract val jackpotNote: String
+    abstract fun jackpotLast(date: String, amount: String): String
+    abstract val jackpotOff: String
+    abstract fun jackpotOn(list: String): String
+    abstract val jackpotChannel: String
+    abstract fun jackpotTitleOne(game: String, amount: String): String
+    abstract val jackpotTitleMany: String
+    abstract fun jackpotBody(date: String): String
+
+    // Build around my numbers
+    abstract val builderTitle: String
+    abstract fun buildAround(numbers: String): String
+    abstract val builderIntro: String
+    abstract val builderFillWith: String
+    abstract fun buildStyle(b: com.lextezy.tambiolo.data.BuildStyle): String
+    abstract fun buildStyleNote(b: com.lextezy.tambiolo.data.BuildStyle): String
+    abstract val builderPickFirst: String
+    abstract val builderGo: String
+    abstract val builderAgain: String
+    abstract fun builderHistory(numbers: String, count: Int, times: Int, draws: Int, code: String): String
+    abstract fun builtName(numbers: String): String
+    abstract val comboSaved: String
+    abstract val savedDone: String
 }
 
 object EnStrings : Strings() {
@@ -312,6 +338,41 @@ object EnStrings : Strings() {
     override val coldSub = "Drawn least often in this period"
     override val hotLocked = "3 of 6 shown. Get Plus to see all 6."
     override fun bestPast(matched: Int, date: String) = "Best past result: matched $matched of 6 on $date"
+
+    override val jackpotSetting = "Jackpot alerts"
+    override val jackpotNote = "Get one alert when a game's jackpot reaches your amount. Set each game separately."
+    override fun jackpotLast(date: String, amount: String) = "Last draw, $date: $amount"
+    override val jackpotOff = "Off"
+    override fun jackpotOn(list: String) = "Alerts on: $list"
+    override val jackpotChannel = "Jackpot alerts"
+    override fun jackpotTitleOne(game: String, amount: String) = "$game jackpot reached $amount"
+    override val jackpotTitleMany = "Jackpots reached your amount"
+    override fun jackpotBody(date: String) = "That was the jackpot on $date. If nobody won it, the next one is bigger."
+
+    override val builderTitle = "Build around my numbers"
+    override fun buildAround(numbers: String) = "Build around $numbers"
+    override val builderIntro = "Pick 1 to 5 numbers you want to keep. Tambiolo fills in the rest."
+    override val builderFillWith = "Fill the rest with"
+    override fun buildStyle(b: com.lextezy.tambiolo.data.BuildStyle) = when (b) {
+        com.lextezy.tambiolo.data.BuildStyle.RANDOM -> "Random"
+        com.lextezy.tambiolo.data.BuildStyle.TOGETHER -> "Often together"
+        com.lextezy.tambiolo.data.BuildStyle.HOT -> "Hot numbers"
+        com.lextezy.tambiolo.data.BuildStyle.COLD -> "Cold numbers"
+    }
+    override fun buildStyleNote(b: com.lextezy.tambiolo.data.BuildStyle) = when (b) {
+        com.lextezy.tambiolo.data.BuildStyle.RANDOM -> "Any numbers, picked at random."
+        com.lextezy.tambiolo.data.BuildStyle.TOGETHER -> "Numbers that came out most in the same draws as yours."
+        com.lextezy.tambiolo.data.BuildStyle.HOT -> "Numbers drawn most often in the past year."
+        com.lextezy.tambiolo.data.BuildStyle.COLD -> "Numbers drawn least often in the past year."
+    }
+    override val builderPickFirst = "Pick at least 1 number"
+    override val builderGo = "Build combos"
+    override val builderAgain = "Build again"
+    override fun builderHistory(numbers: String, count: Int, times: Int, draws: Int, code: String) =
+        "$numbers came out ${if (count > 1) "together " else ""}$times time${if (times == 1) "" else "s"} in $draws past $code draws."
+    override fun builtName(numbers: String) = "Around $numbers"
+    override val comboSaved = "Saved to your combos"
+    override val savedDone = "Saved"
 }
 
 object TlStrings : Strings() {
@@ -467,6 +528,41 @@ object TlStrings : Strings() {
     override val coldSub = "Pinakabihirang lumabas sa panahong ito"
     override val hotLocked = "3 sa 6 ang ipinapakita. Kunin ang Plus para makita lahat ng 6."
     override fun bestPast(matched: Int, date: String) = "Pinakamagandang resulta noon: $matched sa 6 ang tumama noong $date"
+
+    override val jackpotSetting = "Alert sa jackpot"
+    override val jackpotNote = "Isang alert kapag umabot na sa halagang pinili mo ang jackpot. Hiwalay ang setting ng bawat laro."
+    override fun jackpotLast(date: String, amount: String) = "Huling draw, $date: $amount"
+    override val jackpotOff = "Off"
+    override fun jackpotOn(list: String) = "Naka-on: $list"
+    override val jackpotChannel = "Alert sa jackpot"
+    override fun jackpotTitleOne(game: String, amount: String) = "Umabot na sa $amount ang jackpot ng $game"
+    override val jackpotTitleMany = "Umabot na ang mga jackpot sa halaga mo"
+    override fun jackpotBody(date: String) = "Ito ang jackpot noong $date. Kung walang nanalo, mas malaki pa ang susunod."
+
+    override val builderTitle = "Buuin mula sa numero ko"
+    override fun buildAround(numbers: String) = "Buuin mula sa $numbers"
+    override val builderIntro = "Pumili ng 1 hanggang 5 numerong gusto mong nandoon. Pupunuan ng Tambiolo ang kulang."
+    override val builderFillWith = "Punuan ng"
+    override fun buildStyle(b: com.lextezy.tambiolo.data.BuildStyle) = when (b) {
+        com.lextezy.tambiolo.data.BuildStyle.RANDOM -> "Random"
+        com.lextezy.tambiolo.data.BuildStyle.TOGETHER -> "Madalas magkasama"
+        com.lextezy.tambiolo.data.BuildStyle.HOT -> "Hot numbers"
+        com.lextezy.tambiolo.data.BuildStyle.COLD -> "Cold numbers"
+    }
+    override fun buildStyleNote(b: com.lextezy.tambiolo.data.BuildStyle) = when (b) {
+        com.lextezy.tambiolo.data.BuildStyle.RANDOM -> "Kahit anong numero, random ang pili."
+        com.lextezy.tambiolo.data.BuildStyle.TOGETHER -> "Mga numerong pinakamadalas lumabas kasabay ng sa iyo."
+        com.lextezy.tambiolo.data.BuildStyle.HOT -> "Mga numerong pinakamadalas lumabas nitong nakaraang taon."
+        com.lextezy.tambiolo.data.BuildStyle.COLD -> "Mga numerong pinakabihirang lumabas nitong nakaraang taon."
+    }
+    override val builderPickFirst = "Pumili ng kahit 1 numero"
+    override val builderGo = "Buuin ang combo"
+    override val builderAgain = "Buuin ulit"
+    override fun builderHistory(numbers: String, count: Int, times: Int, draws: Int, code: String) =
+        "$times beses lumabas ${if (count > 1) "nang magkasama " else ""}ang $numbers sa $draws na nakaraang $code draw."
+    override fun builtName(numbers: String) = "Mula sa $numbers"
+    override val comboSaved = "Na-save sa mga combo mo"
+    override val savedDone = "Naka-save"
 }
 
 fun stringsFor(lang: Language): Strings = if (lang == Language.TL) TlStrings else EnStrings

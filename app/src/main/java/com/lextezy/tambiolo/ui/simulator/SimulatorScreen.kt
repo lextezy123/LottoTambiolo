@@ -99,6 +99,7 @@ fun SimulatorScreen(
     showTip: Boolean,
     onTipSeen: () -> Unit,
     onDrawFinished: () -> Unit = {},
+    onBuild: (max: Int, numbers: List<Int>) -> Unit = { _, _ -> },
 ) {
     val c = Tambiolo.colors
     val s = S.str
@@ -300,6 +301,14 @@ fun SimulatorScreen(
                 OutlinedButton(onClick = { picks = emptyList(); stats = null; resetDrum(max) }, enabled = !busy, modifier = Modifier.weight(1f).height(48.dp)) {
                     Text(s.clear, color = c.ink, fontWeight = FontWeight.SemiBold)
                 }
+            }
+            // Six picked numbers are already a full combo, so the builder then starts empty.
+            OutlinedButton(
+                onClick = { onBuild(max, if (picks.size < 6) picks else emptyList()) },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Text(if (picks.size in 1..5) s.buildAround(picks.joinToString(", ")) else s.builderTitle, color = c.ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
 

@@ -8,7 +8,6 @@ import com.lextezy.tambiolo.data.ResultsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class TambioloApplication : Application() {
@@ -27,9 +26,7 @@ class TambioloApplication : Application() {
         billing = BillingManager(this, prefs, appScope)
         billing.connect()
         // Ads start from MainActivity, after the ad consent check (see AdsConsent).
-        // Keep the hourly results check registered while alerts are on.
-        appScope.launch {
-            if (prefs.alertsEnabled.first()) ResultAlerts.schedule(this@TambioloApplication)
-        }
+        // Keep the hourly results check registered while any alert is on.
+        appScope.launch { ResultAlerts.sync(this@TambioloApplication, prefs) }
     }
 }

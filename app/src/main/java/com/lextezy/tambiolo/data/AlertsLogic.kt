@@ -43,6 +43,17 @@ fun findNewResults(
 
 class AlertText(val title: String, val lines: List<String>)
 
+/** Notification text for jackpots that reached the user's amount. */
+fun jackpotText(draws: List<Draw>, s: Strings): AlertText {
+    fun line(d: Draw) = "${gameFor(d.max).name} ${d.game}: ${formatPeso(d.jackpot)}"
+    val one = draws.singleOrNull()
+    return if (one != null) {
+        AlertText(s.jackpotTitleOne("${gameFor(one.max).name} ${one.game}", formatPeso(one.jackpot)), listOf(s.jackpotBody(formatDrawDate(one.localDate))))
+    } else {
+        AlertText(s.jackpotTitleMany, draws.map(::line))
+    }
+}
+
 /** Builds the notification text: one line per new draw, plus any saved combo that matched 3 or more. */
 fun alertText(new: NewResults, combos: List<Combo>, s: Strings): AlertText {
     val lines = ArrayList<String>()

@@ -103,6 +103,35 @@ class AppPrefs(private val context: Context) {
     suspend fun setAlertPromptDone() = context.dataStore.edit { it[alertPromptDoneKey] = true }
     suspend fun setSeenDraws(keys: Set<String>) = context.dataStore.edit { it[seenDrawsKey] = keys }
 
+    // ---- Jackpot alerts ----
+    private val jackpotLimitsKey = stringSetPreferencesKey("jackpot_limits")   // "58:100" = 6/58 from 100 million
+    private val jackpotAboveKey = stringSetPreferencesKey("jackpot_above")
+
+    /** Game (highest ball) to amount in millions. Empty means jackpot alerts are off. */
+    val jackpotLimits: Flow<Map<Int, Int>> = context.dataStore.data.map { readLimits(it[jackpotLimitsKey]) }
+    /** Games whose jackpot has already been announced and hasn't dropped since. */
+    val jackpotAbove: Flow<Set<Int>> = context.dataStore.data.map { p ->
+        p[jackpotAboveKey].orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+    }
+
+    /** Null [millions] turns the game off. [alreadyThere]: the user can see it's reached, so don't announce it again. */
+    suspend fun setJackpotLimit(max: Int, millions: Int?, alreadyThere: Boolean) = context.dataStore.edit { p ->
+        val limits = readLimits(p[jackpotLimitsKey]) - max
+        p[jackpotLimitsKey] = (if (millions == null) limits else limits + (max to millions)).map { "${it.key}:${it.value}" }.toSet()
+        val above = p[jackpotAboveKey].orEmpty() - "$max"
+        p[jackpotAboveKey] = if (millions != null && alreadyThere) above + "$max" else above
+    }
+
+    suspend fun setJackpotAbove(games: Set<Int>) = context.dataStore.edit { p ->
+        p[jackpotAboveKey] = games.map { "$it" }.toSet()
+    }
+
+    private fun readLimits(saved: Set<String>?): Map<Int, Int> = saved.orEmpty().mapNotNull {
+        val max = it.substringBefore(":").toIntOrNull()
+        val millions = it.substringAfter(":").toIntOrNull()
+        if (max == null || millions == null) null else max to millions
+    }.toMap()
+
     /** Counts finished draws. Returns true exactly once, when it's time to ask for a review. */
     suspend fun recordDrawAndCheckReview(askAfter: Int): Boolean {
         var ask = false

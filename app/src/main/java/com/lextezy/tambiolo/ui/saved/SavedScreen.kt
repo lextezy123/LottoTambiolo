@@ -68,6 +68,7 @@ fun SavedScreen(
     onSave: (Combo) -> Unit,
     onDelete: (Long) -> Unit,
     onSimulate: (Combo) -> Unit,
+    onBuild: () -> Unit = {},
 ) {
     val c = Tambiolo.colors
     val s = S.str
@@ -92,6 +93,11 @@ fun SavedScreen(
                     Spacer(Modifier.width(6.dp))
                     Text(s.newCombo, fontWeight = FontWeight.Bold)
                 }
+            }
+        }
+        item {
+            OutlinedButton(onClick = onBuild, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(14.dp)) {
+                Text(s.builderTitle, color = c.ink, fontWeight = FontWeight.SemiBold)
             }
         }
         if (combos.isEmpty()) {
