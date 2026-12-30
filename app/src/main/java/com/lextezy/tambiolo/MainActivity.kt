@@ -16,7 +16,7 @@ import com.lextezy.tambiolo.ui.TambioloAppUi
 import com.lextezy.tambiolo.ui.i18n.LocalStrings
 import com.lextezy.tambiolo.ui.i18n.stringsFor
 import com.lextezy.tambiolo.ui.theme.TambioloTheme
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -25,8 +25,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as TambioloApplication
         // Ask for ad consent where required, then start ads. Plus owners see no ads, so they are never asked.
+        // Watched, not read once: if Plus ends after a refund, ads can start without an app restart.
         lifecycleScope.launch {
-            if (!app.prefs.adsRemoved.first()) AdsConsent.gather(this@MainActivity)
+            app.prefs.adsRemoved.distinctUntilChanged().collect { removed ->
+                if (!removed) AdsConsent.gather(this@MainActivity)
+            }
         }
         setContent {
             val mode by app.prefs.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
@@ -42,5 +45,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as TambioloApplication).billing.restore()
     }
 }

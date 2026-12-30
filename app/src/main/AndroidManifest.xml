@@ -15,10 +15,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Tambiolo">
 
-        <!-- AdMob app ID. This is Google's TEST id; replace with yours before publishing. -->
+        <!-- AdMob app ID: test id in debug, real id in release (set in app/build.gradle.kts). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${admobAppId}" />
 
         <activity
             android:name=".MainActivity"

@@ -65,7 +65,9 @@ fun StatsScreen(
     val c = Tambiolo.colors
     val s = S.str
     var max by rememberSaveable { mutableIntStateOf(58) }
-    var period by rememberSaveable { mutableStateOf(StatsPeriod.MONTH) }
+    var pickedPeriod by rememberSaveable { mutableStateOf(StatsPeriod.MONTH) }
+    // If Plus ends, a paid period picked earlier must not stay open.
+    val period = if (hasPlus || pickedPeriod in FREE_PERIODS) pickedPeriod else StatsPeriod.MONTH
     val stats = remember(draws, max, period) { numberStats(draws, max, period) }
 
     Column(
@@ -86,7 +88,7 @@ fun StatsScreen(
                     Modifier.weight(1f).height(40.dp)
                         .background(if (on) c.selectedBg else c.card, RoundedCornerShape(20.dp))
                         .border(1.5.dp, if (on) c.selectedBg else c.line, RoundedCornerShape(20.dp))
-                        .clickable { if (locked) onGetPlus() else period = p },
+                        .clickable { if (locked) onGetPlus() else pickedPeriod = p },
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

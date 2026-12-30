@@ -13,12 +13,20 @@ android {
         applicationId = "com.lextezy.tambiolo"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.4"
+        versionCode = 7
+        versionName = "1.5"
     }
 
     buildTypes {
+        debug {
+            // Google's TEST ads while developing, so you never tap your own real ads.
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            buildConfigField("String", "BANNER_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
+        }
         release {
+            // Real AdMob ids (Lotto Tambiolo / main_banner).
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-5472584798135405~6915364225"
+            buildConfigField("String", "BANNER_AD_UNIT_ID", "\"ca-app-pub-5472584798135405/7540296161\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -33,6 +41,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

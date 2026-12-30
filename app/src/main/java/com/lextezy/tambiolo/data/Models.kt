@@ -40,7 +40,12 @@ data class Draw(
 data class ResultsFile(
     val updated: String = "",
     val draws: List<Draw> = emptyList(),
-)
+) {
+    /** Drops rows the app can't show (e.g. a mistyped date), so one bad row never crashes it. */
+    fun usable(): ResultsFile = copy(draws = draws.filter { isDate(it.date) && it.numbers.isNotEmpty() })
+}
+
+internal fun isDate(text: String): Boolean = runCatching { LocalDate.parse(text) }.isSuccess
 
 @Serializable
 data class Combo(

@@ -9,8 +9,8 @@ object Config {
     const val DIGITS_URL =
         "https://raw.githubusercontent.com/lextezy123/tambiolo-results/main/data/digits.json"
 
-    /** Google's TEST banner id. Replace with your own AdMob banner id before publishing. */
-    const val BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/6300978111"
+    /** Test banner in debug, real AdMob banner in release (set in app/build.gradle.kts). */
+    val BANNER_AD_UNIT_ID: String = BuildConfig.BANNER_AD_UNIT_ID
 
     /** One-time "Tambiolo Plus" product (no ads + full stats). Create a product with this exact id in Play Console. */
     const val PLUS_PRODUCT_ID = "tambiolo_plus"

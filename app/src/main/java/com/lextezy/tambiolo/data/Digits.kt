@@ -40,7 +40,10 @@ data class DigitDraw(
 data class DigitsFile(
     val updated: String = "",
     val draws: List<DigitDraw> = emptyList(),
-)
+) {
+    /** Drops rows the app can't show, like [ResultsFile.usable]. */
+    fun usable(): DigitsFile = copy(draws = draws.filter { isDate(it.date) && it.numbers.isNotEmpty() })
+}
 
 private val hourPattern = Regex("""(\d{1,2})\s*([AaPp])""")
 

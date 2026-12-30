@@ -2,6 +2,8 @@ package com.lextezy.tambiolo.data
 
 import android.app.Activity
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -19,7 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /** Google Play one-time "remove ads" purchase. */
-class BillingManager(context: Context, private val prefs: AppPrefs, private val scope: CoroutineScope) {
+class BillingManager(private val context: Context, private val prefs: AppPrefs, private val scope: CoroutineScope) {
 
     private val _price = MutableStateFlow<String?>(null)
     /** Localized price like "₱59.00", or null until Play answers (or if the product isn't set up yet). */
@@ -27,8 +29,17 @@ class BillingManager(context: Context, private val prefs: AppPrefs, private val 
 
     private var product: ProductDetails? = null
 
+    /** A missing purchase is counted at most once per app start (only touched on the main thread). */
+    private var missCounted = false
+
     private val client: BillingClient = BillingClient.newBuilder(context)
-        .setListener { result, purchases -> if (result.responseCode == BillingClient.BillingResponseCode.OK) handle(purchases) }
+        .setListener { result, purchases ->
+            when (result.responseCode) {
+                BillingClient.BillingResponseCode.OK -> grant(purchases)
+                BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> restore()
+            }
+        }
+        .enableAutoServiceReconnection()
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
         .build()
 
@@ -60,36 +71,65 @@ class BillingManager(context: Context, private val prefs: AppPrefs, private val 
         }
     }
 
-    /** Re-checks past purchases, e.g. after reinstalling. */
+    /** Re-checks purchases: on every return to the app, after reinstalling, and after a refund. */
     fun restore() {
         if (!client.isReady) { connect(); return }
         client.queryPurchasesAsync(
             QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
         ) { result, purchases ->
-            if (result.responseCode == BillingClient.BillingResponseCode.OK) handle(purchases)
+            // Any error means "unknown", so the saved state stays as it is.
+            if (result.responseCode == BillingClient.BillingResponseCode.OK && !grant(purchases)) countMiss()
         }
     }
 
     /** Returns false if the product isn't available (not set up in Play Console yet, or offline). */
     fun buy(activity: Activity): Boolean {
-        val details = product ?: return false
+        val details = product
+        if (details == null) {
+            // Play hadn't answered yet (or was offline at start): ask again so the next tap works.
+            if (client.isReady) loadProduct() else connect()
+            return false
+        }
         val params = BillingFlowParams.newBuilder().setProductDetailsParamsList(
             listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details).build())
         ).build()
-        client.launchBillingFlow(activity, params)
-        return true
+        return when (client.launchBillingFlow(activity, params).responseCode) {
+            BillingClient.BillingResponseCode.OK -> true
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> { restore(); true }
+            else -> false
+        }
     }
 
-    private fun handle(purchases: List<Purchase>?) {
+    /** Turns Plus on if [purchases] contains it. Never turns it off. Returns whether Plus was found. */
+    private fun grant(purchases: List<Purchase>?): Boolean {
         val owned = purchases.orEmpty().filter {
             it.purchaseState == Purchase.PurchaseState.PURCHASED && Config.PLUS_PRODUCT_ID in it.products
         }
-        if (owned.isEmpty()) return
+        if (owned.isEmpty()) return false
         scope.launch { prefs.setAdsRemoved(true) }
         owned.filterNot { it.isAcknowledged }.forEach { p ->
             client.acknowledgePurchase(
                 AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()
-            ) { }
+            ) { } // If this fails, the next restore() sees it is still unacknowledged and tries again.
         }
+        return true
+    }
+
+    /**
+     * Play answered, but this account doesn't own Plus: refunded, or a different Google account.
+     * One empty answer can be a fluke, so Plus only ends after two app starts in a row, both online.
+     */
+    private fun countMiss() {
+        scope.launch {
+            if (missCounted || !isOnline()) return@launch
+            missCounted = true
+            prefs.recordPlusMiss()
+        }
+    }
+
+    private fun isOnline(): Boolean {
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        return cm.getNetworkCapabilities(cm.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
     }
 }

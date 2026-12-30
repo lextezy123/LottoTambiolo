@@ -3,7 +3,9 @@ package com.lextezy.tambiolo
 import com.lextezy.tambiolo.data.Combo
 import com.lextezy.tambiolo.data.DIGIT_GAMES
 import com.lextezy.tambiolo.data.DigitDraw
+import com.lextezy.tambiolo.data.DigitsFile
 import com.lextezy.tambiolo.data.Draw
+import com.lextezy.tambiolo.data.ResultsFile
 import com.lextezy.tambiolo.data.StatsPeriod
 import com.lextezy.tambiolo.data.alertText
 import com.lextezy.tambiolo.data.bestPastMatch
@@ -30,6 +32,17 @@ import java.time.LocalDateTime
 import kotlin.math.hypot
 
 class LogicTest {
+
+    // ---- bad rows in the results files ----
+
+    @Test
+    fun rowsWithABadDateAreDropped() {
+        val good = Draw("6/58", "2026-12-29", listOf(1, 2, 3, 4, 5, 6))
+        val file = ResultsFile("", listOf(good, good.copy(date = "2026-13-40"), good.copy(date = ""), good.copy(numbers = emptyList())))
+        assertEquals(listOf(good), file.usable().draws)
+        val digit = DigitDraw("3D", "2026-12-29", "9PM", listOf(2, 5, 2))
+        assertEquals(listOf(digit), DigitsFile("", listOf(digit.copy(date = "Dec 29"), digit)).usable().draws)
+    }
 
     // ---- odds ----
 

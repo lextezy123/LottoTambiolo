@@ -93,19 +93,22 @@ class ResultsCheckWorker(context: Context, params: WorkerParameters) : Coroutine
         } catch (e: Exception) {
             return Result.retry()
         }
-        val digits = runCatching { app.results.refreshDigits().draws }.getOrDefault(emptyList())
+        // Null when the download failed; the lotto results are still worth announcing.
+        val digits = runCatching { app.results.refreshDigits().draws }.getOrNull()
 
         val today = manilaNow().toLocalDate()
         val seen = prefs.seenDraws.first()
         if (seen != null) {
-            val fresh = findNewResults(lotto, digits, seen, prefs.alertGames.first(), today)
+            val fresh = findNewResults(lotto, digits.orEmpty(), seen, prefs.alertGames.first(), today)
             if (!fresh.isEmpty) {
                 val s = stringsFor(prefs.language.first())
                 ResultAlerts.show(applicationContext, alertText(fresh, prefs.combos.first(), s), s.alertChannel)
             }
         }
         // First run just records what exists, so turning alerts on never announces old draws.
-        prefs.setSeenDraws(recentKeys(lotto, digits, today))
+        // Without fresh digits, keep the old keys, or the next run would announce those draws again.
+        val keys = recentKeys(lotto, digits.orEmpty(), today)
+        prefs.setSeenDraws(if (digits == null) keys + seen.orEmpty() else keys)
         return Result.success()
     }
 }

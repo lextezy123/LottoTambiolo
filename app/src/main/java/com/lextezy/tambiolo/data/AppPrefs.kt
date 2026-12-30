@@ -14,6 +14,8 @@ import kotlinx.serialization.json.Json
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+private const val MISSES_BEFORE_REVOKE = 2
+
 private val Context.dataStore by preferencesDataStore(name = "tambiolo")
 
 /** Small settings + saved combos, stored on the phone. */
@@ -22,6 +24,7 @@ class AppPrefs(private val context: Context) {
     private val combosKey = stringPreferencesKey("combos")
     private val themeKey = stringPreferencesKey("theme")
     private val adsRemovedKey = booleanPreferencesKey("ads_removed")
+    private val plusMissesKey = androidx.datastore.preferences.core.intPreferencesKey("plus_misses")
 
     val combos: Flow<List<Combo>> = context.dataStore.data.map { p ->
         p[combosKey]?.let { runCatching { json.decodeFromString<List<Combo>>(it) }.getOrNull() } ?: emptyList()
@@ -48,7 +51,18 @@ class AppPrefs(private val context: Context) {
 
     suspend fun setTheme(mode: ThemeMode) = context.dataStore.edit { it[themeKey] = mode.name }
 
-    suspend fun setAdsRemoved(removed: Boolean) = context.dataStore.edit { it[adsRemovedKey] = removed }
+    suspend fun setAdsRemoved(removed: Boolean) = context.dataStore.edit {
+        it[adsRemovedKey] = removed
+        it[plusMissesKey] = 0
+    }
+
+    /** Play says this account doesn't own Plus. Ends Plus on the [MISSES_BEFORE_REVOKE]th time in a row. */
+    suspend fun recordPlusMiss() = context.dataStore.edit { p ->
+        if (p[adsRemovedKey] != true) return@edit
+        val misses = (p[plusMissesKey] ?: 0) + 1
+        p[plusMissesKey] = misses
+        if (misses >= MISSES_BEFORE_REVOKE) p[adsRemovedKey] = false
+    }
 
     private val languageKey = stringPreferencesKey("language")
     private val onboardedKey = booleanPreferencesKey("onboarded")
